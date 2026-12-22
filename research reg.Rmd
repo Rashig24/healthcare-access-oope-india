@@ -1,0 +1,614 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+
+```{r}
+library(readxl)
+data24<-read_xlsx("C:/Users/RASHI GULATI/OneDrive/Desktop/reg.xlsx")
+```
+
+```{r}
+library(fastDummies)
+
+data_d1<-dummy_cols(data24,"work")
+data_d2<-dummy_cols(data24,"Urban")
+data_d3<-dummy_cols(data24,"treatment")
+data_d4<-dummy_cols(data24,"Confidence")
+
+
+
+head(data24)
+reg1<-lm(data24$`30 days`~data24$AGE+ I(data24$AGE^2) +data24$`Income per capita`+data24$Travel+ data24$`Exp on medicine`+data_d1$`work_(01) Cultivation 1`+data_d1$`work_(02) Allied ag 2`+data_d1$`work_(03) Ag wage labour 3`+data_d1$`work_(04) Non ag wage labour 4`+data_d1$`work_(05) Artisan/Indept 5`+data_d1$`work_(06) Petty shop 6`+data_d1$`work_(07) Organized Business 7`+data_d1$`work_(08) Salaried 8`+data_d1$`work_(10) Pension/Rent etc. 10`+data_d2$`Urban_(0) rural 0` +data_d3$`treatment_(3) Pvt Doc/Nurse 3`+data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_d4$`Confidence_(1) Nicely 1`+data_d4$`Confidence_(2) Somewhat nicely 2`, )
+summary(reg1)
+
+```
+
+
+#Postestimation tests
+
+##Multicolliearity
+```{r}
+car::vif(reg1)
+lmtest::bptest(reg1)
+lmtest::reset(reg1)
+
+```
+
+
+
+
+```{r}
+library(readxl)
+jharkhand<-read_xlsx("C:/Users/RASHI GULATI/OneDrive/Desktop/Jharkhand.xlsx")
+
+```
+
+```{r}
+library(fastDummies)
+
+data_j1<-dummy_cols(jharkhand,"work")
+data_j2<-dummy_cols(jharkhand,"Urban")
+data_j3<-dummy_cols(jharkhand,"treatment")
+data_j4<-dummy_cols(jharkhand,"Confidence")
+
+head(jharkhand)
+reg2<-lm(jharkhand$`30 days`~jharkhand$AGE+jharkhand$`Income per capita`+jharkhand$Travel+ jharkhand$`Exp on medicine`+data_j1$`work_(01) Cultivation 1`+data_j1$`work_(03) Ag wage labour 3`+data_j1$`work_(04) Non ag wage labour 4`+data_j1$`work_(05) Artisan/Indept 5`+data_j1$`work_(07) Organized Business 7`+data_j1$`work_(10) Pension/Rent etc. 10`+data_j2$`Urban_(0) rural 0` +data_j3$`treatment_(3) Pvt Doc/Nurse 3`+data_j3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_j4$`Confidence_(1) Nicely 1`+data_j4$`Confidence_(2) Somewhat nicely 2`)
+summary(reg2)
+
+```
+```{r}
+# Define the y-axis scale with intervals of 500
+y_max <- max(data24$`30 days`, na.rm = TRUE)  # Get max value
+y_ticks <- seq(0, y_max, by =1000)  # Create a sequence with steps of 500
+
+# Increase bottom margin for better x-axis label visibility
+par(mgp = c(6, 1, 0))
+
+# Create the box plot without default y-axis
+boxplot(data24$`30 days` ~ data24$State,
+        ylab = "Medical Expenditure",
+        main = "Medical Expenditure per State",
+        las = 2,  
+        boxwex = 0.5,  
+        staplewex = 2,  
+        whisklty = 1,  
+        outpch = 16,  
+        col = rainbow(length(unique(data24$State))),  
+        border = "black",  
+        notch = FALSE,  
+        cex.axis = 0.8,  
+        ylim = c(0, y_max),  
+        yaxt = "n")  # Suppress default y-axis
+
+# Add custom y-axis with intervals of 500
+axis(2, at = y_ticks, labels = y_ticks, las = 1)
+
+```
+
+
+```{r}
+library(readxl)
+M1<-read_xlsx("C:/Users/RASHI GULATI/OneDrive/Desktop/Manipur.xlsx")
+```
+```{r}
+library(fastDummies)
+
+data_M1<-dummy_cols(M1,"work")
+data_M2<-dummy_cols(M1,"Urban")
+data_M3<-dummy_cols(M1,"treatment")
+data_M4<-dummy_cols(M1,"Confidence")
+
+head(M1)
+REG3<-lm(M1$`30 days`~M1$AGE+M1$`Income per capita`+M1$Travel+M1$`Exp on medicine`+data_M1$`work_(04) Non ag wage labour 4`+data_M1$`work_(06) Petty shop 6`+data_M1$`work_(10) Pension/Rent etc. 10`+data_M2$`Urban_(0) rural 0`+data_M3$`treatment_(3) Pvt Doc/Nurse 3`+data_M4$`Confidence_(1) Nicely 1`)
+summary(REG3)
+```
+
+```{r}
+
+r1<-resid(reg1)
+p1<-predict(reg1)
+plot(p1,r1,,xlab="Predicted value",ylab="Residuals")
+
+```
+
+```{r}
+
+sqrp1<-p1^2
+sqrr1<-r1^2
+hetsae<-lm(sqrr1~p1+sqrp1)
+summary(hetsae)
+```
+
+
+```{r}
+
+install.packages("lmtest")
+
+# Load the package
+library(lmtest)
+
+# Perform the Ramsey RESET test
+reset_test <- resettest(reg1, type = "fitted", power = 2)
+
+# Display the results
+print(reset_test)
+
+```
+```{r}
+install.packages("car")  # Run this if 'car' package is not installed
+library(car)
+
+vif(reg1)
+```
+
+```{r}
+install.packages("dplyr")
+library(dplyr)
+
+data24 <- data24 %>%
+  mutate(
+    `30 days` = ifelse(`30 days` <= 0, NA, `30 days`),  # Avoid log(0) issue
+    `Income per capita` = ifelse(`Income per capita` <= 0, NA, `Income per capita`),
+    Travel = Travel + 1,  # Shift to avoid log(0)
+    `Exp on medicine` = `Exp on medicine` + 1
+  )
+data24_clean <- na.omit(data24)  # Remove rows with NA values
+
+```
+
+```{r}
+
+
+head(data24)
+reg1<-lm(log(data24$`30 days`)~data24$AGE + log(data24$`Income per capita`)+ log(data24$Travel)+ log(data24$`Exp on medicine`)+data_d1$`work_(01) Cultivation 1`+data_d1$`work_(02) Allied ag 2`+data_d1$`work_(03) Ag wage labour 3`+data_d1$`work_(04) Non ag wage labour 4`+data_d1$`work_(05) Artisan/Indept 5`+data_d1$`work_(06) Petty shop 6`+data_d1$`work_(07) Organized Business 7`+data_d1$`work_(08) Salaried 8`+data_d1$`work_(10) Pension/Rent etc. 10`+data_d2$`Urban_(0) rural 0` +data_d3$`treatment_(3) Pvt Doc/Nurse 3`+data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_d4$`Confidence_(1) Nicely 1`+data_d4$`Confidence_(2) Somewhat nicely 2`, )
+summary(reg1)
+```
+```{r}
+library(car)
+vif(reg1)  # VIF > 10 suggests multicollinearity
+
+```
+
+```{r}
+data_d1$work_category <- factor(ifelse(data_d1$`work_(01) Cultivation 1` == 1 | 
+                                       data_d1$`work_(02) Allied ag 2` == 1 | 
+                                       data_d1$`work_(03) Ag wage labour 3` == 1 | 
+                                       data_d1$`work_(04) Non ag wage labour 4` == 1, 
+                                       "Agriculture_Labour", 
+                                
+                              ifelse(data_d1$`work_(07) Organized Business 7` == 1, "Organized_Business",
+                                ifelse(data_d1$`work_(08) Salaried 8` == 1, "Salaried",
+                                ifelse(data_d1$`work_(10) Pension/Rent etc. 10` == 1, "Pension_Rent","other")))))
+
+data_d1$work_category <- relevel(data_d1$work_category, ref = "Agriculture_Labour")  # Setting base category
+
+```
+
+```{r}
+data_d1$work_category1 <- factor(ifelse(data_d1$`work_(01) Cultivation 1` == 1 | 
+                                       data_d1$`work_(02) Allied ag 2` == 1 | 
+                                       data_d1$`work_(03) Ag wage labour 3` == 1 | 
+                                       data_d1$`work_(04) Non ag wage labour 4` == 1, 
+                                       "Agriculture_Labour", 
+                                
+                              ifelse(data_d1$`work_(07) Organized Business 7` == 1, "Organized_Business",
+                                ifelse(data_d1$`work_(08) Salaried 8` == 1, "Salaried",
+                                ifelse(data_d1$`work_(10) Pension/Rent etc. 10` == 1, "Pension_Rent","other")))))
+
+data_d1$work_category1<- relevel(data_d1$work_category, ref = "Organized_Business")  # Setting base category
+
+```
+
+
+
+
+
+
+```{r}
+library(MASS)
+step_model <- stepAIC(regnew, direction = "both")
+summary(step_model)
+
+```
+
+```{r}
+library(car)
+vif(reg_fix)
+
+```
+```{r}
+reg_fix <- lm(log(data24$`30 days`) ~ data24$AGE+
+              log(data24$`Income per capita` + 1) + data24$Travel + data24$`Exp on medicine` + 
+              data_d1$work_category + data_d2$`Urban_(0) rural 0` + 
+              data_d3$`treatment_(3) Pvt Doc/Nurse 3` + data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2` + 
+              data_d4$`Confidence_(1) Nicely 1` + data_d4$`Confidence_(2) Somewhat nicely 2`)
+summary(reg_fix)
+```
+
+```{r}
+library(car)
+vif(reg_fix)
+
+```
+```{r}
+library(lmtest)
+resettest(reg_fix)
+
+```
+
+
+
+
+#mainregression
+```{r}
+reg_fix <- lm(data24$`30 days` ~ poly(data24$AGE, 2) + log1p(data24$`Income per capita`)  # log(1 + x), safer for small/zero values
+ + 
+              data24$Travel  + data_d1$work_category + 
+              data_d2$`Urban_(0) rural 0` + data_d3$`treatment_(3) Pvt Doc/Nurse 3` + 
+              data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2` + data_d4$`Confidence_(1) Nicely 1` , data = data24)
+summary(reg_fix)
+lmtest::resettest(reg_fix)
+
+```
+
+```{r}
+nrow(data24)
+nrow(data_b1)
+nrow(data_b2)
+nrow(data_b3)
+nrow(data_b4)
+```
+```{r}
+
+
+
+regg1<-lm(data24$`Yearly per capita`~data24$`Income per capita`+data24$Travel+data24$`Exp on medicine`+poly(data24$AGE,3)+data_d1$`work_(01) Cultivation 1`+data_d1$`work_(03) Ag wage labour 3`+data_d1$`work_(04) Non ag wage labour 4`+data_d1$`work_(05) Artisan/Indept 5`+data_d1$`work_(10) Pension/Rent etc. 10`+data_d1$`work_(08) Salaried 8`+data_d2$`Urban_(0) rural 0`+data_d3$`treatment_(1) Govt Doc/Nurse 1`+data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_d4$`Confidence_(1) Nicely 1`+data_d4$`Confidence_(2) Somewhat nicely 2`)
+summary(regg1)
+lmtest::resettest(regg1)
+
+```
+
+```{r}
+data24$`Income per capita`[data24$`Income per capita` <= 0] <- 0.01
+reg1<-lm(log(data24$`Yearly per capita`+1)~poly(data24$AGE,2)+log(data24$`Income per capita`+1)+log(data24$Travel+1)+log(data24$`Exp on medicine`+1)+data_d1$work_category+data_d2$`Urban_(1) urban 1`+data_d3$`treatment_(3) Pvt Doc/Nurse 3`+data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_d4$`Confidence_(1) Nicely 1`+data_d4$`Confidence_(2) Somewhat nicely 2`)
+summary(reg1)
+lmtest::resettest(reg1)
+reg2<-lm(data24$`Yearly per capita`~poly(data24$AGE,2)+data24$`Income per capita`+data24$Travel+data24$`Exp on medicine`+data_d1$work_category+data_d2$`Urban_(1) urban 1`+data_d3$`treatment_(3) Pvt Doc/Nurse 3`+data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_d4$`Confidence_(1) Nicely 1`+data_d4$`Confidence_(2) Somewhat nicely 2`)
+summary(reg2)
+reg_fix <- lm(
+  data24$`Yearly per capita` ~ 
+    poly(data24$AGE, 2) + 
+    data24$`Income per capita` + 
+    data24$Travel + 
+    data24$`Exp on medicine` + 
+    data_d1$work_category + 
+    data_d2$`Urban_(0) rural 0` + 
+    data_d3$`treatment_(3) Pvt Doc/Nurse 3` + 
+    data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2` + 
+    data_d4$`Confidence_(1) Nicely 1` + 
+    data_d4$`Confidence_(2) Somewhat nicely 2`, 
+  data = data24
+)
+summary(reg_fix)
+lmtest::resettest(reg2)
+resettest(reg1)
+resettest(reg_fix)
+
+```
+```{r}
+reg_dummy<-lm(log(data24$`Yearly per capita`+1)~poly(data24$AGE,2)+log(data24$`Income per capita`+1)+log(data24$Travel+1)+log(data24$`Exp on medicine`+1)+ log(data24$Travel+1)*log(data24$`Income per capita`+1)+log(data24$`Income per capita`+1)*log(data24$`Exp on medicine`+1)+data_d1$work_category+data_d2$`Urban_(1) urban 1`+data_d3$`treatment_(3) Pvt Doc/Nurse 3`+data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_d4$`Confidence_(1) Nicely 1`+data_d4$`Confidence_(2) Somewhat nicely 2`)
+summary(reg_dummy)
+```
+```{r}
+reg_dummy2<-lm(data24$`Yearly per capita`~log(data24$AGE+1)+ log(data24$`Income per capita`+1)+data24$`Income per capita`+log(data24$Travel+1)+data24$Travel+log(data24$`Exp on medicine`+1)+data24$`Exp on medicine`+data24$`Income per capita`*data24$Travel+data24$`Income per capita`*data24$`Exp on medicine`+log(data24$`Income per capita`+1)*log(data24$Travel+1)+log(data24$`Income per capita`+1)*log(data24$`Exp on medicine`+1)+data_d2$`Urban_(1) urban 1`*data24$Travel+data_d2$`Urban_(1) urban 1`*data24$`Exp on medicine`+data_d1$work_category+data_d2$`Urban_(1) urban 1`+data_d3$`treatment_(3) Pvt Doc/Nurse 3`+data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_d4$`Confidence_(1) Nicely 1`)
+summary(reg_dummy2)
+lmtest::resettest(reg_dummy2)
+```
+```{r}
+reg_dummy3<-lm(data24$`Yearly per capita`~log(data24$AGE+1)+ log(data24$`Income per capita`+1)+data24$`Income per capita`+log(data24$Travel+1)+data24$Travel+log(data24$`Exp on medicine`+1)+data24$`Exp on medicine`+data_d2$`Urban_(1) urban 1`*data24$Travel+data_d2$`Urban_(1) urban 1`*data24$`Exp on medicine`+data_d1$work_category+data_d2$`Urban_(1) urban 1`+data_d3$`treatment_(3) Pvt Doc/Nurse 3`+data_d3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_d4$`Confidence_(1) Nicely 1`)
+summary(reg_dummy3)
+lmtest::resettest(reg_dummy3)
+```
+
+```{r}
+car::compareCoefs(reg_dummy2,reg_dummy3,
+                  pvals = T)
+```
+
+
+
+```{r}
+car::compareCoefs(reg1,reg2,
+                  pvals = T)
+```
+
+
+
+
+
+
+
+```{r}
+library(readxl)
+goa<-read_xlsx("C:/Users/RASHI GULATI/OneDrive/Desktop/Goa.xlsx")
+```
+
+```{r}
+
+
+
+
+```
+#goaretesttest
+
+```{r}
+library(lmtest)
+resettest(goa01)
+resettest(goa02)
+
+
+```
+```{r}
+library(lmtest)
+bptest(reg2)
+
+```
+#Bihar
+```{r}
+library(readxl)
+bihar<-read_xlsx("C:/Users/RASHI GULATI/OneDrive/Desktop/Bihar.xlsx")
+
+
+```
+```{r}
+library(fastDummies)
+
+data_b1<-dummy_cols(bihar,"work")
+data_b2<-dummy_cols(bihar,"Urban")
+data_b3<-dummy_cols(bihar,"treatment")
+data_b4<-dummy_cols(bihar,"Confidence")
+data_b1$work_category <- factor(ifelse(data_b1$`work_(01) Cultivation 1` == 1 | 
+                                       
+                                       data_b1$`work_(03) Ag wage labour 3` == 1 | 
+                                       data_b1$`work_(04) Non ag wage labour 4` == 1, 
+                                       "Agriculture_Labour", 
+                                
+                              ifelse(data_b1$`work_(07) Organized Business 7` == 1, "Organized_Business",
+                                ifelse(data_b1$`work_(08) Salaried 8` == 1, "Salaried",
+                                ifelse(data_b1$`work_(10) Pension/Rent etc. 10` == 1, "Pension_Rent","other")))))
+
+data_b1$work_category <- relevel(data_b1$work_category, ref = "Agriculture_Labour")  # Setting base category
+
+
+```
+
+#biharreg
+```{r}
+#head(bihar)
+reg_bihar<-lm(bihar$`Yearly per capita`~bihar$AGE+ log(bihar$`Income per capita`+1)+bihar$Travel+ bihar$`Exp on medicine`+data_b1$work_category+data_b2$`Urban_(1) urban 1` +data_b3$`treatment_(3) Pvt Doc/Nurse 3`+data_b3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_b4$`Confidence_(1) Nicely 1`)
+summary(reg_bihar) 
+resettest(reg_bihar)
+
+```
+```{r}
+reg_dummybihar<-lm(bihar$`Yearly per capita`~bihar$AGE+bihar$`Income per capita`+bihar$Travel+ bihar$`Exp on medicine`+data_b1$work_category+bihar$Travel*data_b2$`Urban_(1) urban 1`+bihar$`Exp on medicine`*data_b2$`Urban_(1) urban 1`+data_b2$`Urban_(1) urban 1` + data_b3$`treatment_(3) Pvt Doc/Nurse 3`+data_b3$`treatment_(2) Govt Doc/Nurse in Pvt 2`,data=bihar)
+summary(reg_dummybihar) 
+resettest(reg_dummybihar)
+
+```
+```{r}
+reg_dummybihar1<-lm(bihar$`30 days`~bihar$AGE+ bihar$`Income per capita`+bihar$Travel+ bihar$`Exp on medicine`+data_b1$work_category+bihar$Travel*data_b2$`Urban_(1) urban 1`+bihar$`Exp on medicine`*data_b2$`Urban_(1) urban 1`+data_b2$`Urban_(1) urban 1` + data_b3$`treatment_(3) Pvt Doc/Nurse 3`+data_b3$`treatment_(2) Govt Doc/Nurse in Pvt 2`)
+summary(reg_dummybihar) 
+resettest(reg_dummybihar)
+```
+
+
+```{r}
+library(car)
+vif(reg3)
+
+```
+
+```{r}
+library(lmtest)
+bptest(reg3)
+```
+
+```{r}
+library(lmtest)
+resettest(reg3)
+plot(reg3)
+```
+```{r}
+reg_bihar0<-lm(bihar$`30 days`~bihar$AGE+bihar$`Income per capita`+bihar$Travel+ bihar$`Exp on medicine`+data_b1$work_category+data_b2$`Urban_(1) urban 1` +data_b3$`treatment_(3) Pvt Doc/Nurse 3`+data_b3$`treatment_(2) Govt Doc/Nurse in Pvt 2`,data=bihar)
+summary(reg_bihar0)
+resettest(reg_bihar0)
+
+```
+
+```{r}
+library(lmtest)
+resettest(reg3)
+plot(reg3)
+
+```
+
+```{r}
+reg_bihar1<-lm(bihar$`Yearly per capita`~bihar$AGE+ bihar$`Income per capita`+bihar$Travel+ bihar$`Exp on medicine`+data_b1$work_category+data_b2$`Urban_(1) urban 1` +data_b3$`treatment_(3) Pvt Doc/Nurse 3`+data_b3$`treatment_(2) Govt Doc/Nurse in Pvt 2`, data=bihar)
+summary(reg_bihar1)
+resettest(reg_bihar1)
+
+```
+
+```{r}
+reg_bihar2<-lm(bihar$`30 days`~bihar$AGE+ log(bihar$`Income per capita`+1)+bihar$Travel+ bihar$`Exp on medicine`+data_b1$work_category+data_b2$`Urban_(1) urban 1` +data_b3$`treatment_(3) Pvt Doc/Nurse 3`+data_b3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+data_b4$`Confidence_(1) Nicely 1`)
+summary(reg_bihar2)
+resettest(reg_bihar2)
+```
+```{r}
+car::compareCoefs(reg_bihar0,reg_bihar,reg_bihar1,reg_bihar2,
+                  pvals = T)
+```
+```{r}
+car::compareCoefs(reg_dummybihar,reg_dummybihar1,
+                  pvals = T)
+```
+
+
+
+
+```{r}
+library(readxl)
+goa<-read_xlsx("C:/Users/RASHI GULATI/OneDrive/Desktop/Book2.xlsx")
+```
+
+```{r}
+library(fastDummies)
+data_g1<-dummy_cols(goa,"work")
+data_g2<-dummy_cols(goa,"Urban")
+data_g3<-dummy_cols(goa,"treatment")
+data_g4<-dummy_cols(goa,"Confidence")
+
+
+data_g1$work_category <- factor(ifelse(data_g1$`work_(01) Cultivation 1` == 1 | 
+                                       data_g1$`work_(02) Allied ag 2` == 1 | 
+                                       data_g1$`work_(03) Ag wage labour 3` == 1 | 
+                                       data_g1$`work_(04) Non ag wage labour 4` == 1, 
+                                       "Agriculture_Labour", 
+                                
+                              ifelse(data_g1$`work_(07) Organized Business 7` == 1, "Organized_Business",
+                                ifelse(data_g1$`work_(08) Salaried 8` == 1, "Salaried",
+                                ifelse(data_g1$`work_(10) Pension/Rent etc. 10` == 1, "Pension_Rent","other")))))
+
+data_g1$work_category <- relevel(data_g1$work_category, ref = "Agriculture_Labour")  # Setting base category
+
+```
+
+```{r}
+
+data_g2$work_category <- factor(ifelse(data_g1$`work_(01) Cultivation 1` == 1 | 
+                                       data_g1$`work_(02) Allied ag 2` == 1 | 
+                                       data_g1$`work_(03) Ag wage labour 3` == 1 | 
+                                       data_g1$`work_(04) Non ag wage labour 4` == 1, 
+                                       "Agriculture_Labour", 
+                                
+                              ifelse(data_g1$`work_(07) Organized Business 7` == 1, "Organized_Business",
+                                ifelse(data_g1$`work_(08) Salaried 8` == 1, "Salaried",
+                                ifelse(data_g1$`work_(10) Pension/Rent etc. 10` == 1, "Pension_Rent","other")))))
+
+data_g2$work_category <- relevel(data_g1$work_category, ref = "Organized_Business")  # Setting base category
+
+```
+
+
+
+```{r}
+
+reg_goa2<-lm(goa$`30 days`~ goa$AGE+goa$`Income per capita`+goa$Travel+data_g2$work_category+data_g2$`Urban_(0) rural 0`+data_g3$`treatment_(1) Govt Doc/Nurse 1`+data_g3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+ data_g4$`Confidence_(2) Somewhat nicely 2`,data=goa)
+summary(reg_goa2)
+install.packages(lmtest)
+library(lmtest)
+
+resettest(reg_goa2)
+
+
+```
+```{r}
+reg_goa3<-lm(goa$`Yearly per capita`~ goa$AGE+goa$`Income per capita`+goa$Travel+data_g2$work_category+data_g2$`Urban_(0) rural 0`+data_g3$`treatment_(1) Govt Doc/Nurse 1`+data_g3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+ data_g4$`Confidence_(2) Somewhat nicely 2`,data=goa)
+summary(reg_goa2)
+resettest(reg_goa3)
+
+```
+```{r}
+reg_goa4<-lm(goa$`Yearly per capita`~ goa$AGE+goa$`Income per capita`+goa$Travel+goa$`Exp on medicine`+data_g2$`Urban_(0) rural 0`+data_g3$`treatment_(1) Govt Doc/Nurse 1`+data_g3$`treatment_(2) Govt Doc/Nurse in Pvt 2`,data=goa)
+summary(reg_goa4)
+resettest(reg_goa4)
+```
+
+
+```{r}
+a<-log(goa$`Income per capita`+1)
+y<-log(goa$AGE+1)
+z<-log(goa$Travel+1)
+e<-log(goa$`Exp on medicine`+1)
+f<-log(goa$`Yearly per capita`+1)
+g<-log(goa$`30 days`+1)
+```
+
+#goa_main
+```{r}
+reg_goa<-lm(f~a+y+z+e+data_g1$work_category+data_g2$`Urban_(1) urban 1`+data_g3$`treatment_(3) Pvt Doc/Nurse 3`+data_g3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+ data_g4$`Confidence_(2) Somewhat nicely 2`,data=goa)
+summary(reg_goa)
+
+
+
+```
+
+
+```{r}
+library(lmtest)
+resettest(reg_goa)
+plot(reg_goa)
+
+```
+```{r}
+reg_goa1<-lm(f~a+y+data_g1$work_category+data_g2$`Urban_(1) urban 1`+data_g3$`treatment_(3) Pvt Doc/Nurse 3`+data_g3$`treatment_(2) Govt Doc/Nurse in Pvt 2`, data=goa)
+summary(reg_goa1)
+library(lmtest)
+resettest(reg_goa1)
+```
+```{r}
+reg_goa0<-lm(g~a+y+e+data_g1$work_category+data_g2$`Urban_(1) urban 1`+data_g3$`treatment_(3) Pvt Doc/Nurse 3`+data_g3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+ data_g4$`Confidence_(2) Somewhat nicely 2`,data=goa)
+summary(reg_goa0)
+resettest(reg_goa0)
+
+```
+
+
+```{r}
+car::compareCoefs(reg_goa,reg_goa0,reg_goa1,
+                  pvals = T)
+
+resettest(reg_goa)
+
+```
+```{r}
+reg01<-lm(formula = goa$`30 days` ~ goa$AGE + goa$`Income per capita` + goa$Travel + goa$`Exp on medicine` + data_g1$`work_(03) Ag wage labour 3` + data_g1$`work_(04) Non ag wage labour 4` + data_g1$`work_(05) Artisan/Indept 5` + data_g1$`work_(07) Organized Business 7` 
+ + data_g1$`work_(10) Pension/Rent etc. 10` + data_g2$`Urban_(1) urban 1` + data_g3$`treatment_(3) Pvt Doc/Nurse 3` + 
+  data_g3$`treatment_(2) Govt Doc/Nurse in Pvt 2`)
+summary(reg01)
+resettest(reg01)
+reg02<-lm(goa$`Yearly per capita` ~ poly(goa$AGE, 2) + log(goa$`Income per capita` + 1) + goa$Travel + data_g1$`work_(03) Ag wage labour 3`
+   + data_g1$`work_(04) Non ag wage labour 4` + data_g1$`work_(05) Artisan/Indept 5` + data_g1$`work_(07) Organized Business 7`
+   + data_g1$`work_(10) Pension/Rent etc. 10` + data_g2$`Urban_(1) urban 1` + data_g3$`treatment_(3) Pvt Doc/Nurse 3` + 
+  data_g3$`treatment_(2) Govt Doc/Nurse in Pvt 2`)
+summary(reg02)
+resettest(reg02)
+
+```
+
+```{r}
+car::compareCoefs(reg01,reg02,
+                  pvals = T)
+
+
+```
+#dummygoa
+```{r}
+reg_dummygoa<-lm(f~a+y+goa$Travel+goa$`Exp on medicine` +data_g1$work_category+data_g2$`Urban_(1) urban 1`+data_g3$`treatment_(3) Pvt Doc/Nurse 3`+data_g3$`treatment_(2) Govt Doc/Nurse in Pvt 2`+ goa$Travel*data_g2$`Urban_(1) urban 1` +goa$`Exp on medicine`*data_g2$`Urban_(1) urban 1`+data_g4$`Confidence_(2) Somewhat nicely 2`,data=goa)
+summary(reg_dummygoa)
+resettest(reg_dummygoa)
+```
+
+
+```{r}
+abc<-filter(data24$treatment)
+```
+
+```{r}
+car::compareCoefs(reg1,reg2,
+                  pvals = T)
+```
+
